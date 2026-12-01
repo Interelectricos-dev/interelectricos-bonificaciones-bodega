@@ -54,6 +54,47 @@ class TestDispatchArchitecture(unittest.TestCase):
             DispatchParser.parse_ai_json_response(payload_json)
         self.assertIn("NO_ES_DESPACHO", str(ctx.exception))
 
+    def test_parser_respuesta_envuelta_en_lista(self):
+        """Regresión 30/11/2026: Gemini puede envolver el objeto raíz en una lista [{es_despacho, despachos}]."""
+        payload_json = json.dumps(
+            [
+                {
+                    "es_despacho": True,
+                    "despachos": [
+                        {
+                            "tipo_factura": "IC",
+                            "numero_factura": 106119,
+                            "nombre_empleado": "Sneider",
+                            "puntos_esfuerzo": 3,
+                            "puntos_error": 0,
+                        },
+                        {
+                            "tipo_factura": "IR",
+                            "numero_factura": 49140,
+                            "nombre_empleado": "Edward",
+                            "puntos_esfuerzo": 3,
+                            "puntos_error": 0,
+                        },
+                    ],
+                }
+            ]
+        )
+        resultado = DispatchParser.parse_ai_json_response(payload_json)
+        self.assertEqual(len(resultado), 2)
+        self.assertEqual(resultado[0]["numero_factura"], 106119)
+        self.assertEqual(resultado[1]["tipo_factura"], "IR")
+
+        segregados = segregar_despachos_lote(resultado)
+        self.assertEqual(len(segregados["validos"]), 2)
+        self.assertEqual(len(segregados["incompletos"]), 0)
+
+    def test_parser_no_despacho_envuelto_en_lista_y_markdown(self):
+        """Verifica que un no-despacho envuelto en lista o fences markdown se maneje limpiamente."""
+        payload_json = '```json\n[{"es_despacho": false, "despachos": []}]\n```'
+        with self.assertRaises(ValueError) as ctx:
+            DispatchParser.parse_ai_json_response(payload_json)
+        self.assertIn("NO_ES_DESPACHO", str(ctx.exception))
+
     def test_analizador_reglas_despacho_individual(self):
         """Verifica las reglas de negocio en la validación individual."""
         # Caso válido con normalización

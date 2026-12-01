@@ -56,11 +56,13 @@ PUNTOS:
   (Si dice "1 error" -> -1, "2 errores" -> -2, "3 errores" -> -3).
 
 REGLAS DE SEGURIDAD CRÍTICAS (CERO INVENCIÓN DE DATOS):
+- Ignora muletillas o palabras introductorias habladas como "Dice...", "Dice aquí...", "Va...", "Anota...", "Sigue...", "También..." y extrae directamente la factura que viene a continuación.
+- Escucha la nota de voz COMPLETA de principio a fin y extrae TODOS los despachos mencionados; nunca te detengas en el primer registro.
 - NUNCA inventes números ni nombres que no se hayan dicho en el audio o texto.
 - Si en alguna factura particular falta el tipo de factura, el número o el auxiliar, pon null en ese campo específico.
 - Si el mensaje NO es un reporte de despachos/facturas (ej. "hola", "ya voy", ruido vacío), devuelve "es_despacho": false y "despachos": [].
 
-Formato JSON obligatorio de respuesta:
+Formato JSON obligatorio de respuesta (SIEMPRE un único objeto JSON raíz, NUNCA envuelto en un arreglo externo):
 {
   "es_despacho": true,
   "despachos": [
@@ -73,6 +75,34 @@ Formato JSON obligatorio de respuesta:
     }
   ]
 }"""
+
+RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "es_despacho": {"type": "BOOLEAN"},
+        "despachos": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "tipo_factura": {"type": "STRING", "nullable": True},
+                    "numero_factura": {"type": "INTEGER", "nullable": True},
+                    "nombre_empleado": {"type": "STRING", "nullable": True},
+                    "puntos_esfuerzo": {"type": "INTEGER", "nullable": True},
+                    "puntos_error": {"type": "INTEGER", "nullable": True},
+                },
+                "required": [
+                    "tipo_factura",
+                    "numero_factura",
+                    "nombre_empleado",
+                    "puntos_esfuerzo",
+                    "puntos_error",
+                ],
+            },
+        },
+    },
+    "required": ["es_despacho", "despachos"],
+}
 
 
 class GeminiClient:
@@ -119,6 +149,7 @@ class GeminiClient:
             "generationConfig": {
                 "temperature": 0.0,
                 "responseMimeType": "application/json",
+                "responseSchema": RESPONSE_SCHEMA,
                 "thinkingConfig": {"thinkingBudget": 0},
             },
         }

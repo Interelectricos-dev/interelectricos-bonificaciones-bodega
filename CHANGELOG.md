@@ -8,6 +8,18 @@ Todos los cambios notables a nivel arquitectónico, funcional, documental y de s
 
 ---
 
+## [Versión 2.7] — 2026-12-01
+### Blindaje Estructural de Respuestas JSON de IA (`responseSchema` + Parser Defensivo)
+
+* **Corrección de Causa Raíz en Extracción de Audios Largos (`fix`):**
+  * **Diagnóstico del incidente 30/11 (10:08 a. m.):** En audios densos con 16+ facturas, Gemini extrajo correctamente todos los despachos, pero ocasionalmente envolvía el objeto JSON raíz dentro de una lista externa (`[{"es_despacho": true, "despachos": [...]}]`). El parser previo interpretaba el objeto envoltorio como un único "Despacho #1" con todos los campos nulos, descartando el lote completo.
+  * **Desenvolvimiento Recursivo Defensivo (`src/services/dispatch_parser.py`):** Refactorización de `DispatchParser.parse_ai_json_response()` con `_extraer_items_despacho()` para desenvolver automáticamente objetos envoltorio, listas anidadas, arreglos directos y bloques Markdown, garantizando que nunca se pierdan facturas válidas ante variaciones estructurales del JSON.
+  * **Esquema Estricto en Gemini API (`src/services/gemini_client.py`):** Incorporación de `responseSchema` en `generationConfig` (decodificación restringida a nivel de API) para forzar siempre un único objeto raíz `{es_despacho, despachos}` y endurecimiento del `SYSTEM_PROMPT` frente a muletillas conversacionales iniciales (*"Dice..."*, *"Va..."*, *"Anota..."*).
+* **Pruebas de Regresión (`test`):**
+  * Adición de pruebas unitarias en `tests/test_services.py` (9/9 aprobadas) cubriendo respuestas envueltas en listas y validación en vivo contra el audio real del 30/11 (16/16 facturas extraídas sin errores).
+
+---
+
 ## [Versión 2.6] — 2026-11-27
 ### Auto-Reinicio Preventivo Diario en Vercel Cron Jobs (Resiliencia Green API)
 
