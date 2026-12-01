@@ -76,34 +76,6 @@ Formato JSON obligatorio de respuesta (SIEMPRE un único objeto JSON raíz, NUNC
   ]
 }"""
 
-RESPONSE_SCHEMA = {
-    "type": "OBJECT",
-    "properties": {
-        "es_despacho": {"type": "BOOLEAN"},
-        "despachos": {
-            "type": "ARRAY",
-            "items": {
-                "type": "OBJECT",
-                "properties": {
-                    "tipo_factura": {"type": "STRING", "nullable": True},
-                    "numero_factura": {"type": "INTEGER", "nullable": True},
-                    "nombre_empleado": {"type": "STRING", "nullable": True},
-                    "puntos_esfuerzo": {"type": "INTEGER", "nullable": True},
-                    "puntos_error": {"type": "INTEGER", "nullable": True},
-                },
-                "required": [
-                    "tipo_factura",
-                    "numero_factura",
-                    "nombre_empleado",
-                    "puntos_esfuerzo",
-                    "puntos_error",
-                ],
-            },
-        },
-    },
-    "required": ["es_despacho", "despachos"],
-}
-
 
 class GeminiClient:
     """Capa de integración y consumo con Gemini API (Google AI Studio)."""
@@ -149,7 +121,6 @@ class GeminiClient:
             "generationConfig": {
                 "temperature": 0.0,
                 "responseMimeType": "application/json",
-                "responseSchema": RESPONSE_SCHEMA,
                 "thinkingConfig": {"thinkingBudget": 0},
             },
         }
