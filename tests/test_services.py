@@ -175,6 +175,17 @@ class TestDispatchArchitecture(unittest.TestCase):
         self.assertIn("• *Factura:* IC-104958", msg)
         self.assertIn("• *Hora:* 2026-11-09 10:00", msg)
 
+        msg_503 = DispatchExporter.formatear_error_operativo(
+            "Error de conexión tras reintentos con Gemini API: HTTP Error 503: Service Unavailable"
+        )
+        self.assertIn("CONGESTIÓN TEMPORAL EN EL SERVICIO DE VOZ", msg_503)
+        self.assertNotIn("demasiadas facturas juntas", msg_503)
+
+        msg_to = DispatchExporter.formatear_error_operativo(
+            "Error de conexión tras reintentos con Gemini API: The read operation timed out"
+        )
+        self.assertIn("AUDIO MUY LARGO", msg_to)
+
 
 if __name__ == "__main__":
     unittest.main()

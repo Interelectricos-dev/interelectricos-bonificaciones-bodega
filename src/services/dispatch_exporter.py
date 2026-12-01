@@ -128,10 +128,18 @@ class DispatchExporter:
         """
         msg_lower = mensaje_error.lower()
 
+        if "503" in msg_lower or "service unavailable" in msg_lower or "high demand" in msg_lower:
+            return (
+                "⚠ *CONGESTIÓN TEMPORAL EN EL SERVICIO DE VOZ*\n\n"
+                "El servicio de reconocimiento de voz está presentando alta demanda en este momento (no fue un error de tu audio).\n\n"
+                "👉 *¿Cómo solucionarlo?*\n"
+                "Espera *1 minuto* y vuelve a reenviar el mismo audio tal como está."
+            )
+
         if "timed out" in msg_lower or "timeout" in msg_lower or "gemini" in msg_lower:
             return (
                 "⚠ *AUDIO MUY LARGO O CONGESTIÓN TEMPORAL*\n\n"
-                "El audio contenía demasiadas facturas juntas y se agotó el tiempo máximo de procesamiento.\n\n"
+                "El audio contenía demasiadas facturas juntas o hubo demora en el servicio y se agotó el tiempo máximo de procesamiento.\n\n"
                 "👉 *¿Cómo solucionarlo?*\n"
                 "Por favor reenvía este lote dividiéndolo en *2 notas de voz más cortas* (de unos 30 a 45 segundos cada una).\n\n"
                 "💡 *Ejemplo al dictar:*\n"
@@ -139,7 +147,7 @@ class DispatchExporter:
                 "• Audio 2: `Para Sneider: IC 105193 3 puntos...`"
             )
 
-        if "sheets" in msg_lower or "google" in msg_lower or "503" in msg_lower or "500" in msg_lower:
+        if "sheets" in msg_lower or "google" in msg_lower or "500" in msg_lower:
             return (
                 "⚠ *PAUSA TEMPORAL EN GOOGLE SHEETS*\n\n"
                 "Hubo un pestañeo de conexión al intentar guardar en la hoja de cálculo.\n\n"

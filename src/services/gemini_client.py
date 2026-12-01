@@ -115,24 +115,30 @@ class GeminiClient:
         else:
             parts.append({"text": f"Mensaje del despachador de entregas: {texto}"})
 
-        payload = {
-            "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-            "contents": [{"parts": parts}],
-            "generationConfig": {
-                "temperature": 0.0,
-                "responseMimeType": "application/json",
-                "thinkingConfig": {"thinkingBudget": 0},
-            },
-        }
-
-        modelos = [self.model, "gemini-3.5-flash", "gemini-3-flash-preview"]
+        modelos = [self.model, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
         modelos_unicos = list(dict.fromkeys(modelos))
         ultimo_error: Optional[Exception] = None
-        timeout_segundos = 42 if audio_bytes else 15
+        # Presupuesto escalonado compatible con el limite de 60s en Vercel:
+        # si el clúster Flash principal sufre 503 o lentitud, rota rápidamente al clúster Flash-Lite.
+        timeouts_audio = [22, 14, 14, 8]
+        timeouts_texto = [12, 10, 10, 8]
+        tabla_timeouts = timeouts_audio if audio_bytes else timeouts_texto
 
         for idx, mod in enumerate(modelos_unicos):
-            # En Vercel (limite 60s), el segundo modelo recibe el tiempo remanente
-            timeout_actual = timeout_segundos if idx == 0 else 15
+            timeout_actual = tabla_timeouts[idx] if idx < len(tabla_timeouts) else 8
+            gen_config: dict = {
+                "temperature": 0.0,
+                "responseMimeType": "application/json",
+            }
+            # Los modelos Flash-Lite no admiten thinkingConfig (retornan HTTP 400)
+            if "lite" not in mod.lower():
+                gen_config["thinkingConfig"] = {"thinkingBudget": 0}
+
+            payload = {
+                "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                "contents": [{"parts": parts}],
+                "generationConfig": gen_config,
+            }
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={self.api_key}"
             req = urllib.request.Request(
                 url,
@@ -149,7 +155,7 @@ class GeminiClient:
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as err:
                 ultimo_error = err
                 logger.warning("Fallo al consultar modelo '%s': %s. Reintentando...", mod, err)
-                time.sleep(0.5)
+                time.sleep(0.3)
 
         logger.error("Todos los intentos con Gemini API fallaron: %s", ultimo_error)
         raise RuntimeError(f"Error de conexión tras reintentos con Gemini API: {ultimo_error}")
