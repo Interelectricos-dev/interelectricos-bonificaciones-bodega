@@ -186,6 +186,43 @@ class TestDispatchArchitecture(unittest.TestCase):
         )
         self.assertIn("AUDIO MUY LARGO", msg_to)
 
+    def test_gemini_cascada_prioriza_flash_completos_antes_de_lite(self):
+        """Verifica que GeminiClient intenta todos los modelos Flash completos antes de recurrir a Flash-Lite."""
+        import urllib.error
+        from unittest.mock import MagicMock, patch
+        from src.services.gemini_client import GeminiClient
+
+        modelos_llamados = []
+
+        def fake_urlopen(req, timeout=10):
+            url = req.full_url
+            mod = url.split("/models/")[1].split(":")[0]
+            modelos_llamados.append(mod)
+            if "lite" not in mod:
+                raise urllib.error.HTTPError(url, 503, "Service Unavailable", {}, None)
+            resp = MagicMock()
+            resp.__enter__.return_value = resp
+            resp.read.return_value = json.dumps(
+                {"candidates": [{"content": {"parts": [{"text": '{"es_despacho": false, "despachos": []}'}]}}]}
+            ).encode("utf-8")
+            return resp
+
+        client = GeminiClient(api_key="TEST_KEY", model="gemini-3-flash-preview")
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen), patch("time.sleep", return_value=None):
+            raw = client.extraer_despachos_raw(texto="hola")
+
+        self.assertIn("es_despacho", raw)
+        self.assertEqual(
+            modelos_llamados,
+            [
+                "gemini-3-flash-preview",
+                "gemini-3.8-flash",
+                "gemini-3.7-flash",
+                "gemini-3.5-flash",
+                "gemini-3.5-flash-lite",
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,17 @@ Todos los cambios notables a nivel arquitectónico, funcional, documental y de s
 
 ---
 
+## [Versión 2.8] — 2026-12-03
+### Priorización de Modelos Flash Completos en Cascada y Saneamiento de Registros 02/12
+
+* **Precisión Numérica y Cascada con Presupuesto Global (`feat`):**
+  * **Prioridad a Modelos Flash Completos (`src/services/gemini_client.py`):** Tras auditar los audios del 02/12 en `scratch/`, se comprobó que `gemini-3.5-flash-lite` podía duplicar el dígito `7` al cambiar de centena (`DP-37798` → `DP-377808`), mientras que los modelos Flash completos transcriben los 5 dígitos exactos. Se actualizó la cascada a: `gemini-3-flash-preview` → `gemini-3.8-flash` → `gemini-3.7-flash` → `gemini-3.5-flash` → `gemini-3.5-flash-lite` (solo como último recurso), con un presupuesto global estricto de `46s` para respetar siempre el límite de `60s` en Vercel.
+  * **Prueba Unitaria de Cascada (`tests/test_services.py`):** Nueva prueba automatizada (10/10 aprobadas) que verifica el orden exacto de modelos ante errores `503`.
+* **Saneamiento de Base de Datos (`data`):**
+  * Corrección de 5 consecutivos `DP` de 6 dígitos a 5 dígitos (`37800`, `37808`, `37809`, `37811`, `37814`), 2 prefijos cruzados (`IC-37741/37742` → `DP-37741/37742`) y eliminación del registro duplicado `DP-106271` (Sneider Villanueva) en Google Sheets y `BD_BONIFICACIONES_BODEGA.xlsx` (1.430 filas sincronizadas).
+
+---
+
 ## [Versión 2.7] — 2026-12-01
 ### Blindaje Estructural de Respuestas JSON de IA (Parser Defensivo Recursivo)
 

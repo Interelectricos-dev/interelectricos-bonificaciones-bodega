@@ -115,17 +115,31 @@ class GeminiClient:
         else:
             parts.append({"text": f"Mensaje del despachador de entregas: {texto}"})
 
-        modelos = [self.model, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+        # Cascada de modelos: prioriza siempre modelos Flash completos (mayor precisión en dígitos)
+        # y deja Flash-Lite únicamente como último recurso si todos los Flash completos tienen 503/timeout.
+        modelos = [
+            self.model,
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+        ]
         modelos_unicos = list(dict.fromkeys(modelos))
         ultimo_error: Optional[Exception] = None
-        # Presupuesto escalonado compatible con el limite de 60s en Vercel:
-        # si el clúster Flash principal sufre 503 o lentitud, rota rápidamente al clúster Flash-Lite.
-        timeouts_audio = [22, 14, 14, 8]
-        timeouts_texto = [12, 10, 10, 8]
-        tabla_timeouts = timeouts_audio if audio_bytes else timeouts_texto
+
+        # Presupuesto global estricto para respetar el límite de 60s de Vercel
+        presupuesto_total = 46.0 if audio_bytes else 24.0
+        topes_por_modelo = [18.0, 10.0, 10.0, 10.0, 10.0] if audio_bytes else [10.0, 8.0, 8.0, 8.0, 8.0]
+        inicio_cascada = time.monotonic()
 
         for idx, mod in enumerate(modelos_unicos):
-            timeout_actual = tabla_timeouts[idx] if idx < len(tabla_timeouts) else 8
+            restante = presupuesto_total - (time.monotonic() - inicio_cascada)
+            if restante < 4.0:
+                logger.warning("Presupuesto de tiempo agotado (%.1fs restantes); deteniendo cascada.", restante)
+                break
+
+            tope_mod = topes_por_modelo[idx] if idx < len(topes_por_modelo) else 8.0
+            timeout_actual = max(4.0, min(tope_mod, restante))
             gen_config: dict = {
                 "temperature": 0.0,
                 "responseMimeType": "application/json",
@@ -147,7 +161,7 @@ class GeminiClient:
                 method="POST",
             )
             try:
-                logger.info("Consultando Gemini API con modelo '%s' (timeout: %ds)...", mod, timeout_actual)
+                logger.info("Consultando Gemini API con modelo '%s' (timeout: %.1fs)...", mod, timeout_actual)
                 with urllib.request.urlopen(req, timeout=timeout_actual) as resp:
                     res_json = json.loads(resp.read().decode("utf-8"))
                 raw_text = res_json["candidates"][0]["content"]["parts"][0]["text"]
@@ -155,7 +169,7 @@ class GeminiClient:
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as err:
                 ultimo_error = err
                 logger.warning("Fallo al consultar modelo '%s': %s. Reintentando...", mod, err)
-                time.sleep(0.3)
+                time.sleep(0.2)
 
         logger.error("Todos los intentos con Gemini API fallaron: %s", ultimo_error)
         raise RuntimeError(f"Error de conexión tras reintentos con Gemini API: {ultimo_error}")
