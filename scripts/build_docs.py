@@ -1427,15 +1427,33 @@ if __name__ == '__main__':
         md_filepath='docs/RUNBOOK_SOPORTE_TECNICO.md',
         docx_outpath='docs/RUNBOOK_SOPORTE_TECNICO.docx',
         doc_title='RUNBOOK DE SOPORTE TÉCNICO',
-        doc_subtitle='Diagnóstico de Incidencias, Mantenimiento Operativo y Contingencia (V2.3)',
+        doc_subtitle='Diagnóstico de Incidencias, Mantenimiento Operativo y Contingencia (V2.8)',
         metadata={
             'Empresa': 'Interelectricos Group SAS',
             'Proyecto': 'Sistema de Bonificaciones en Bodega',
             'Destinatarios': 'Equipo de Soporte Técnico, TI y Operaciones',
             'Software': 'AppSheet PWA + Bot Vercel/Gemini + Google Sheets',
             'Autor': 'Mauricio Sierra — Aprendiz ADSO SENA',
-            'Versión / Fecha': 'Versión 2.3 (Producción) | Noviembre de 2026'
+            'Versión / Fecha': 'Versión 2.8 (Producción) | Diciembre de 2026'
         },
         short_title='Runbook Soporte Técnico',
+        is_formal_report=True
+    )
+
+    # 5. Bitácora de Incidentes Operativos, Casos de Error y Pruebas de Regresión
+    parse_and_compile(
+        md_filepath='docs/BITACORA_INCIDENTES_Y_PRUEBAS.md',
+        docx_outpath='docs/BITACORA_INCIDENTES_Y_PRUEBAS.docx',
+        doc_title='BITÁCORA DE INCIDENTES Y PRUEBAS',
+        doc_subtitle='Historial de Incidentes en Producción, Casos de Error y Pruebas de Regresión (V2.8)',
+        metadata={
+            'Empresa': 'Interelectricos Group SAS',
+            'Proyecto': 'Sistema de Bonificaciones en Bodega',
+            'Destinatarios': 'Dirección de Operaciones, TI y Auditoría (ADSO SENA)',
+            'Software': 'AppSheet PWA + Bot Vercel/Gemini + Google Sheets',
+            'Autor': 'Mauricio Sierra — Aprendiz ADSO SENA',
+            'Versión / Fecha': 'Versión 2.8 (Producción) | Diciembre de 2026'
+        },
+        short_title='Bitácora de Incidentes y Pruebas',
         is_formal_report=True
     )
